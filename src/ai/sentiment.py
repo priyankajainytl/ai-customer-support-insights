@@ -1,26 +1,33 @@
+try:
+    from .ollama_client import chat_with_ollama
+except ImportError:
+    from ollama_client import chat_with_ollama
+
+SENTIMENTS = ["Positive", "Neutral", "Negative"]
+
 def analyze_sentiment(text):
-    text = text.lower()
+    prompt = f"""
+Classify sentiment as Positive, Neutral, or Negative.
 
-    negative_words = [
-        "not working", "error", "failed", "frustrated",
-        "angry", "bad", "issue", "complaint"
-    ]
+Return ONLY one word.
 
-    positive_words = [
-        "good", "great", "resolved", "thank you",
-        "happy", "excellent"
-    ]
+Text: {text}
+"""
 
-    if any(word in text for word in negative_words):
-        return "Negative"
+    try:
+        response = chat_with_ollama(prompt)
 
-    elif any(word in text for word in positive_words):
-        return "Positive"
+        result = response["message"]["content"].strip()
 
-    else:
+        if result not in SENTIMENTS:
+            return "Neutral"
+
+        return result
+
+    except Exception as e:
+        print("Error:", e)
         return "Neutral"
 
 
 if __name__ == "__main__":
-    sample = "I am very frustrated, my issue is still not resolved."
-    print(analyze_sentiment(sample))
+    print(analyze_sentiment("I am very frustrated, this is not working"))
