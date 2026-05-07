@@ -25,37 +25,64 @@ from src.ai.response_generator import generate_ai_response
 from src.instructional.modules import get_learning_module
 
 # ---------------------------------------------------
+# IMPORT DATABASE SAVE FUNCTION
+# ---------------------------------------------------
+from src.database.save_results import save_complaint
+
+# ---------------------------------------------------
 # PAGE CONFIG
 # ---------------------------------------------------
 st.set_page_config(
     page_title="AI Customer Support System",
     page_icon="🤖",
-    layout="centered"
+    layout="wide"
 )
 
 # ---------------------------------------------------
-# CUSTOM STYLING
+# CUSTOM CSS
 # ---------------------------------------------------
 st.markdown("""
 <style>
+
+.main {
+    background-color: #f8fafc;
+}
+
 .big-title {
-    font-size: 40px;
-    font-weight: bold;
-    color: #4A90E2;
+    font-size: 42px;
+    font-weight: 700;
+    color: #2563eb;
 }
 
 .section-title {
-    font-size: 24px;
-    font-weight: bold;
+    font-size: 28px;
+    font-weight: 600;
     margin-top: 20px;
-}
-
-.result-box {
-    padding: 15px;
-    border-radius: 10px;
-    background-color: #f5f5f5;
     margin-bottom: 10px;
 }
+
+.result-card {
+    background-color: white;
+    padding: 18px;
+    border-radius: 12px;
+    box-shadow: 0px 1px 6px rgba(0,0,0,0.08);
+    margin-bottom: 15px;
+}
+
+.metric-box {
+    background-color: white;
+    padding: 16px;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0px 1px 6px rgba(0,0,0,0.08);
+}
+
+.footer {
+    text-align: center;
+    color: gray;
+    margin-top: 40px;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -63,7 +90,7 @@ st.markdown("""
 # HEADER
 # ---------------------------------------------------
 st.markdown(
-    '<p class="big-title">🤖 AI-Powered Customer Support System</p>',
+    '<p class="big-title">🤖 AI-Powered Customer Support Insights System</p>',
     unsafe_allow_html=True
 )
 
@@ -75,33 +102,68 @@ Analyze customer complaints using AI and generate:
 - 📝 Complaint Summary
 - 🤖 AI Suggested Response
 - 🎓 Instructional Learning Guide
+- ⚠️ Business Risk Insights
 """)
 
 st.divider()
 
 # ---------------------------------------------------
-# SAMPLE COMPLAINTS
+# SIDEBAR
 # ---------------------------------------------------
-st.subheader("💡 Example Complaints")
+with st.sidebar:
 
-examples = [
-    "I was charged twice for my subscription payment.",
-    "I cannot log into my account after resetting my password.",
-    "My refund has not been processed after 2 weeks.",
-    "The mobile app crashes every time I open it.",
-    "Customer support has not responded to my issue."
-]
+    st.header("📌 About Project")
 
-for example in examples:
-    st.code(example)
+    st.write("""
+This project combines:
 
-st.divider()
+- AI + NLP
+- Customer Support Analytics
+- Automation
+- Instructional Design
+- Business Intelligence
+""")
+
+    st.divider()
+
+    st.subheader("🛠 Tech Stack")
+
+    st.write("""
+- Python
+- Streamlit
+- Ollama
+- Local LLMs
+- SQLite
+- NLP
+- Metabase
+""")
+
+    st.divider()
+
+    st.subheader("💡 Sample Complaints")
+
+    st.code(
+        "I cannot log into my account after resetting my password."
+    )
+
+    st.code(
+        "I was charged twice for my subscription payment."
+    )
+
+    st.code(
+        "Customer support has not responded for weeks."
+    )
 
 # ---------------------------------------------------
-# USER INPUT
+# MAIN INPUT SECTION
 # ---------------------------------------------------
+st.markdown(
+    '<p class="section-title">📥 Enter Customer Complaint</p>',
+    unsafe_allow_html=True
+)
+
 user_input = st.text_area(
-    "📥 Enter Customer Complaint",
+    "",
     height=180,
     placeholder="Type customer complaint here..."
 )
@@ -116,12 +178,11 @@ if st.button("🚀 Analyze Complaint"):
 
     else:
 
-        # ---------------------------------------------------
-        # LOADING SPINNER
-        # ---------------------------------------------------
+        # ---------------------------------------------
+        # AI PROCESSING
+        # ---------------------------------------------
         with st.spinner("🔄 AI is analyzing complaint..."):
 
-            # AI Processing
             category = classify_ticket(user_input)
 
             sentiment = analyze_sentiment(user_input)
@@ -136,73 +197,101 @@ if st.button("🚀 Analyze Complaint"):
 
             learning_module = get_learning_module(category)
 
-        # ---------------------------------------------------
-        # SUCCESS MESSAGE
-        # ---------------------------------------------------
+            # ---------------------------------------------
+            # SAVE TO DATABASE
+            # ---------------------------------------------
+            try:
+                save_complaint(
+                    user_input,
+                    category,
+                    sentiment,
+                    summary,
+                    response
+                )
+            except Exception as e:
+                st.error(f"Database Save Error: {e}")
+
         st.success("✅ Analysis Complete")
 
         st.divider()
 
         # ---------------------------------------------------
-        # RESULTS SECTION
+        # METRICS SECTION
+        # ---------------------------------------------------
+        col1, col2, col3 = st.columns(3)
+
+        with col1:
+            st.markdown(f"""
+            <div class="metric-box">
+            <h4>📂 Category</h4>
+            <h3>{category}</h3>
+            </div>
+            """, unsafe_allow_html=True)
+
+        with col2:
+            st.markdown(f"""
+            <div class="metric-box">
+            <h4>😊 Sentiment</h4>
+            <h3>{sentiment}</h3>
+            </div>
+            """, unsafe_allow_html=True)
+
+        with col3:
+            risk_level = "High" if sentiment == "Negative" else "Low"
+
+            st.markdown(f"""
+            <div class="metric-box">
+            <h4>⚠️ Risk Level</h4>
+            <h3>{risk_level}</h3>
+            </div>
+            """, unsafe_allow_html=True)
+
+        st.divider()
+
+        # ---------------------------------------------------
+        # SUMMARY
         # ---------------------------------------------------
         st.markdown(
-            '<p class="section-title">📊 AI Analysis Results</p>',
+            '<p class="section-title">📝 Complaint Summary</p>',
             unsafe_allow_html=True
         )
 
-        # ---------------- CATEGORY ----------------
         st.markdown(f"""
-<div class="result-box">
-<h4>📂 Ticket Category</h4>
-<p>{category}</p>
-</div>
-""", unsafe_allow_html=True)
-
-        # ---------------- SENTIMENT ----------------
-        if sentiment == "Negative":
-            st.error(f"😊 Sentiment: {sentiment}")
-
-        elif sentiment == "Positive":
-            st.success(f"😊 Sentiment: {sentiment}")
-
-        else:
-            st.info(f"😊 Sentiment: {sentiment}")
-
-        # ---------------- SUMMARY ----------------
-        st.markdown(f"""
-<div class="result-box">
-<h4>📝 Complaint Summary</h4>
-<p>{summary}</p>
-</div>
-""", unsafe_allow_html=True)
-
-        # ---------------- RESPONSE GENERATOR ----------------
-        st.markdown(f"""
-<div class="result-box">
-<h4>🤖 Suggested Customer Response</h4>
-<p>{response}</p>
-</div>
-""", unsafe_allow_html=True)
+        <div class="result-card">
+        {summary}
+        </div>
+        """, unsafe_allow_html=True)
 
         # ---------------------------------------------------
-        # INSTRUCTIONAL LEARNING MODULE
+        # RESPONSE GENERATOR
         # ---------------------------------------------------
-        st.divider()
+        st.markdown(
+            '<p class="section-title">🤖 Suggested Customer Response</p>',
+            unsafe_allow_html=True
+        )
 
+        st.markdown(f"""
+        <div class="result-card">
+        {response}
+        </div>
+        """, unsafe_allow_html=True)
+
+        # ---------------------------------------------------
+        # INSTRUCTIONAL GUIDE
+        # ---------------------------------------------------
         st.markdown(
             '<p class="section-title">🎓 Recommended Learning Guide</p>',
             unsafe_allow_html=True
         )
 
         st.markdown(f"""
-<div class="result-box">
-<h4>{learning_module['title']}</h4>
-<p><strong>Objective:</strong> {learning_module['objective']}</p>
-</div>
-""", unsafe_allow_html=True)
+        <div class="result-card">
+        <h4>{learning_module['title']}</h4>
+        <p><strong>Objective:</strong> {learning_module['objective']}</p>
+        </div>
+        """, unsafe_allow_html=True)
 
-        st.markdown("### 📋 Steps to Resolve")
+        st.markdown("### 📋 Resolution Steps")
 
         for step in learning_module["steps"]:
             st.write(f"✅ {step}")
@@ -210,68 +299,41 @@ if st.button("🚀 Analyze Complaint"):
         # ---------------------------------------------------
         # BUSINESS INSIGHTS
         # ---------------------------------------------------
-        st.divider()
-
         st.markdown(
-            '<p class="section-title">⚠️ Business Insights</p>',
+            '<p class="section-title">📊 Business Insights</p>',
             unsafe_allow_html=True
         )
 
         if sentiment == "Negative":
             st.warning(
-                "High-risk customer detected. Recommend priority follow-up."
+                "⚠️ High-risk customer detected. Recommend priority escalation."
             )
 
         if category == "Refund":
             st.info(
-                "Refund-related issues may impact customer retention."
+                "💸 Refund complaints may impact customer retention and revenue."
             )
 
         if category == "Technical Issue":
             st.info(
-                "Repeated technical issues may indicate platform usability problems."
+                "🔧 Technical issues may indicate usability or platform stability problems."
             )
 
         if category == "Billing":
             st.info(
-                "Billing complaints may indicate payment system issues."
+                "💳 Billing complaints may indicate payment system issues."
             )
 
-# ---------------------------------------------------
-# SIDEBAR
-# ---------------------------------------------------
-with st.sidebar:
-
-    st.header("📌 Project Overview")
-
-    st.write("""
-This AI-powered system helps organizations:
-
-- Analyze customer complaints
-- Detect sentiment
-- Generate automated responses
-- Deliver instructional support guides
-- Improve customer experience
-""")
-
-    st.divider()
-
-    st.subheader("🛠 Tech Stack")
-
-    st.write("""
-- Python
-- Streamlit
-- Ollama
-- Local LLMs
-- NLP
-- Instructional Design
-""")
+        if category == "Complaint":
+            st.info(
+                "📞 General dissatisfaction detected. Customer follow-up recommended."
+            )
 
 # ---------------------------------------------------
 # FOOTER
 # ---------------------------------------------------
-st.divider()
-
-st.caption(
-    "🚀 Built with Streamlit + Ollama + Local LLMs"
-)
+st.markdown("""
+<div class="footer">
+🚀 Built with Streamlit + Ollama + Local LLMs + Instructional Design
+</div>
+""", unsafe_allow_html=True)

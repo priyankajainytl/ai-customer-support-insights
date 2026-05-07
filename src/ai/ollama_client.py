@@ -3,7 +3,7 @@ import os
 from dotenv import load_dotenv
 
 
-DEFAULT_MODEL = "llama3"
+DEFAULT_MODEL = "phi3:3.8b"
 
 load_dotenv()
 

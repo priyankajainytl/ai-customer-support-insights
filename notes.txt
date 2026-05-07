@@ -1,0 +1,7 @@
+# How to start Ollama server?
+
+# List all running Ollama models
+ollama lis
+
+# List all Ollama processes
+ollama ps
